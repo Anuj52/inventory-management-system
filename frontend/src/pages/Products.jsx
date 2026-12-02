@@ -1,7 +1,16 @@
-// c:\Users\anujc\Downloads\inventory-management-system\frontend\src\pages\Products.jsx
 import React, { useState, useEffect, useCallback } from 'react';
 import api from '../api/client';
 import ProductForm from '../components/ProductForm';
+import {
+  CloseIcon,
+  DownloadIcon,
+  EditIcon,
+  PlusIcon,
+  ProductsIcon,
+  SearchIcon,
+  TrashIcon,
+  UploadIcon,
+} from '../components/Icons';
 
 export default function Products({ toast }) {
   const [products, setProducts] = useState([]);
@@ -20,7 +29,9 @@ export default function Products({ toast }) {
       .finally(() => setLoading(false));
   }, [toast]);
 
-  useEffect(() => { fetchProducts(); }, [fetchProducts]);
+  useEffect(() => {
+    fetchProducts();
+  }, [fetchProducts]);
 
   const handleBulkUpload = async (e) => {
     const file = e.target.files[0];
@@ -49,12 +60,19 @@ export default function Products({ toast }) {
       toast(err.response?.data?.detail || 'CSV upload failed', 'error');
     } finally {
       setUploading(false);
-      e.target.value = ''; // reset file input
+      e.target.value = '';
     }
   };
 
-  const openCreate = () => { setEditing(null); setShowForm(true); };
-  const openEdit = (p) => { setEditing(p); setShowForm(true); };
+  const openCreate = () => {
+    setEditing(null);
+    setShowForm(true);
+  };
+
+  const openEdit = (p) => {
+    setEditing(p);
+    setShowForm(true);
+  };
 
   const handleSave = async (data) => {
     if (editing) {
@@ -84,158 +102,180 @@ export default function Products({ toast }) {
     return p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q);
   });
 
-  if (loading) return <div className="loading"><div className="spinner" /></div>;
+  if (loading) {
+    return (
+      <div className="loading">
+        <div className="spinner" />
+      </div>
+    );
+  }
 
   return (
     <>
       <div className="page-header">
-        <h1>Products</h1>
-        <p>Manage your product inventory</p>
+        <div className="page-header-copy">
+          <h1>Products</h1>
+          <p>Manage SKUs, pricing, and stock levels</p>
+        </div>
+        <div className="page-actions">
+          <a href="/products_template.csv" download className="btn btn-ghost">
+            <DownloadIcon size={14} />
+            CSV Template
+          </a>
+          <label
+            htmlFor="csv-upload"
+            className="btn btn-ghost"
+            style={{ opacity: uploading ? 0.6 : 1, cursor: uploading ? 'not-allowed' : 'pointer' }}
+          >
+            <UploadIcon size={14} />
+            {uploading ? 'Importing…' : 'Import CSV'}
+          </label>
+          <input
+            id="csv-upload"
+            type="file"
+            accept=".csv"
+            onChange={handleBulkUpload}
+            style={{ display: 'none' }}
+            disabled={uploading}
+          />
+          <button id="add-product-btn" className="btn btn-primary" onClick={openCreate}>
+            <PlusIcon size={14} />
+            Add Product
+          </button>
+        </div>
       </div>
 
       <div className="table-card">
         <div className="table-toolbar">
-          <h2>All Products ({products.length})</h2>
-          <div className="flex items-center gap-md">
-            <input
-              type="text"
-              placeholder="Search products..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={{
-                width: '180px',
-                padding: '0.35rem 0.75rem',
-                background: 'var(--bg-input)',
-                border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-sm)',
-                color: 'var(--text-primary)',
-                outline: 'none',
-                fontSize: '0.8rem'
-              }}
-            />
-            <a href="/products_template.csv" download className="btn btn-ghost btn-sm">
-              📋 Template
-            </a>
-            <label htmlFor="csv-upload" className="btn btn-ghost btn-sm" style={{ cursor: 'pointer' }}>
-              {uploading ? 'Uploading...' : '📂 Import CSV'}
-            </label>
-            <input
-              id="csv-upload"
-              type="file"
-              accept=".csv"
-              onChange={handleBulkUpload}
-              style={{ display: 'none' }}
-              disabled={uploading}
-            />
-            <button id="add-product-btn" className="btn btn-primary btn-sm" onClick={openCreate}>
-              + Add Product
-            </button>
+          <div className="toolbar-left">
+            <h2>Catalog</h2>
+            <span className="table-count">
+              {filteredProducts.length === products.length
+                ? `${products.length} items`
+                : `${filteredProducts.length} of ${products.length}`}
+            </span>
+          </div>
+          <div className="toolbar-right">
+            <div className="search-field">
+              <span className="search-icon">
+                <SearchIcon size={14} />
+              </span>
+              <input
+                type="text"
+                className="search-input"
+                placeholder="Search name or SKU…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Search products"
+              />
+            </div>
           </div>
         </div>
 
         {bulkResult && (
-          <div style={{
-            margin: '1.25rem',
-            marginBottom: '0',
-            padding: '0.75rem 1rem',
-            borderRadius: 'var(--radius-sm)',
-            border: `1px solid ${bulkResult.error ? 'rgba(248, 113, 113, 0.2)' : 'rgba(52, 211, 153, 0.2)'}`,
-            background: bulkResult.error ? 'var(--danger-bg)' : 'var(--success-bg)',
-            color: bulkResult.error ? 'var(--danger)' : 'var(--success)',
-            fontSize: '0.85rem',
-            position: 'relative'
-          }}>
-            <button 
+          <div className={`bulk-banner ${bulkResult.error ? 'is-error' : 'is-success'}`}>
+            <button
+              type="button"
+              className="bulk-banner-close"
               onClick={() => setBulkResult(null)}
-              style={{
-                position: 'absolute',
-                top: '8px',
-                right: '12px',
-                background: 'none',
-                border: 'none',
-                color: 'inherit',
-                cursor: 'pointer',
-                fontSize: '1.1rem',
-                opacity: 0.7
-              }}
               title="Dismiss"
+              aria-label="Dismiss import result"
             >
-              &times;
+              <CloseIcon size={14} />
             </button>
-            <div style={{ paddingRight: '20px' }}>
-              {bulkResult.error ? (
-                <div><strong>Import Failed:</strong> {bulkResult.error}</div>
-              ) : (
-                <div>
-                  <strong>Import Result:</strong> {bulkResult.message}
-                </div>
-              )}
-              {bulkResult.errors && bulkResult.errors.length > 0 && (
-                <ul style={{ marginTop: '8px', paddingLeft: '20px', color: 'var(--danger)', listStyleType: 'disc' }}>
-                  {bulkResult.errors.map((err, i) => (
-                    <li key={i}>{err}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            {bulkResult.error ? (
+              <div>
+                <strong>Import Failed:</strong> {bulkResult.error}
+              </div>
+            ) : (
+              <div>
+                <strong>Import Complete:</strong> {bulkResult.message}
+              </div>
+            )}
+            {bulkResult.errors && bulkResult.errors.length > 0 && (
+              <ul className="bulk-banner-errors">
+                {bulkResult.errors.map((err, i) => (
+                  <li key={i}>{err}</li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
 
         {products.length === 0 ? (
           <div className="empty">
+            <div className="empty-icon">
+              <ProductsIcon size={18} />
+            </div>
             <h3>No products yet</h3>
-            <p>Add your first product to get started.</p>
-            <button className="btn btn-primary" onClick={openCreate}>+ Add Product</button>
+            <p>Add your first product manually or import a CSV file.</p>
+            <button className="btn btn-primary" onClick={openCreate}>
+              <PlusIcon size={14} />
+              Add Product
+            </button>
+          </div>
+        ) : filteredProducts.length === 0 ? (
+          <div className="empty">
+            <h3>No matching products</h3>
+            <p>Try a different product name or SKU.</p>
           </div>
         ) : (
-          <>
-            {filteredProducts.length === 0 ? (
-              <div className="empty">
-                <h3>No matching products found</h3>
-                <p>Try adjusting your search query.</p>
-              </div>
-            ) : (
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Name</th>
-                      <th>SKU</th>
-                      <th>Price</th>
-                      <th>Stock</th>
-                      <th>Status</th>
-                      <th style={{ textAlign: 'right' }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredProducts.map((p) => (
-                      <tr key={p.id}>
-                        <td style={{ fontWeight: 500 }}>{p.name}</td>
-                        <td className="font-mono">{p.sku}</td>
-                        <td>${p.price.toFixed(2)}</td>
-                        <td>{p.quantity_in_stock}</td>
-                        <td>
-                          {p.quantity_in_stock === 0 ? (
-                            <span className="badge badge-danger">Out of Stock</span>
-                          ) : p.quantity_in_stock <= 5 ? (
-                            <span className="badge badge-warning">Low Stock</span>
-                          ) : (
-                            <span className="badge badge-success">In Stock</span>
-                          )}
-                        </td>
-                        <td style={{ textAlign: 'right' }}>
-                          <div className="flex items-center gap-sm" style={{ justifyContent: 'flex-end' }}>
-                            <button className="btn btn-ghost btn-sm" onClick={() => openEdit(p)}>Edit</button>
-                            <button className="btn btn-danger btn-sm" onClick={() => handleDelete(p.id)}>Delete</button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>SKU</th>
+                  <th className="num">Price</th>
+                  <th className="num">Stock</th>
+                  <th>Status</th>
+                  <th className="num">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredProducts.map((p) => (
+                  <tr key={p.id}>
+                    <td className="cell-primary">{p.name}</td>
+                    <td>
+                      <span className="sku-pill">{p.sku}</span>
+                    </td>
+                    <td className="num cell-primary">${p.price.toFixed(2)}</td>
+                    <td className="num cell-muted">{p.quantity_in_stock}</td>
+                    <td>
+                      {p.quantity_in_stock === 0 ? (
+                        <span className="badge badge-danger">
+                          <span className="badge-dot" />
+                          Out of Stock
+                        </span>
+                      ) : p.quantity_in_stock <= 5 ? (
+                        <span className="badge badge-warning">
+                          <span className="badge-dot" />
+                          Low Stock
+                        </span>
+                      ) : (
+                        <span className="badge badge-success">
+                          <span className="badge-dot" />
+                          In Stock
+                        </span>
+                      )}
+                    </td>
+                    <td className="num">
+                      <div className="flex items-center gap-sm" style={{ justifyContent: 'flex-end' }}>
+                        <button className="btn btn-ghost btn-sm" onClick={() => openEdit(p)}>
+                          <EditIcon size={13} />
+                          Edit
+                        </button>
+                        <button className="btn btn-danger btn-sm" onClick={() => handleDelete(p.id)}>
+                          <TrashIcon size={13} />
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 

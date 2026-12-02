@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import api from '../api/client';
+import { CloseIcon, PlusIcon, TrashIcon } from './Icons';
 
 /**
  * OrderForm — Modal for creating an order.
@@ -22,6 +23,14 @@ export default function OrderForm({ onClose, onSave }) {
     api.get('/api/customers').then((r) => setCustomers(r.data)).catch(() => {});
     api.get('/api/products').then((r) => setProducts(r.data)).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   /* Build a lookup map: product_id → product */
   const productMap = useMemo(
@@ -81,10 +90,12 @@ export default function OrderForm({ onClose, onSave }) {
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 620 }}>
+      <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2>Create Order</h2>
-          <button className="modal-x" onClick={onClose}>×</button>
+          <button type="button" className="modal-x" onClick={onClose} aria-label="Close modal">
+            <CloseIcon size={16} />
+          </button>
         </div>
         <form onSubmit={handleSubmit}>
           <div className="modal-body">
@@ -109,9 +120,7 @@ export default function OrderForm({ onClose, onSave }) {
             </div>
 
             {/* Items */}
-            <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
-              Order Items
-            </label>
+            <span className="form-section-label">Order Items</span>
             {errors.items && <div className="field-error" style={{ marginBottom: 6 }}>{errors.items}</div>}
 
             {items.map((item, idx) => {
@@ -139,7 +148,7 @@ export default function OrderForm({ onClose, onSave }) {
                     )}
                     {errors[`p_${idx}`] && <div className="field-error">{errors[`p_${idx}`]}</div>}
                   </div>
-                  <div className="form-group" style={{ maxWidth: 90 }}>
+                  <div className="form-group qty-col">
                     <label htmlFor={`of-qty-${idx}`}>Qty</label>
                     <input
                       id={`of-qty-${idx}`}
@@ -153,12 +162,12 @@ export default function OrderForm({ onClose, onSave }) {
                   {items.length > 1 && (
                     <button
                       type="button"
-                      className="btn btn-danger btn-icon"
+                      className="btn btn-danger btn-icon order-item-remove"
                       onClick={() => removeRow(idx)}
-                      title="Remove"
-                      style={{ marginBottom: 0, flexShrink: 0 }}
+                      title="Remove item"
+                      aria-label="Remove item"
                     >
-                      ✕
+                      <TrashIcon size={14} />
                     </button>
                   )}
                 </div>
@@ -166,7 +175,8 @@ export default function OrderForm({ onClose, onSave }) {
             })}
 
             <button type="button" className="btn btn-ghost btn-sm mt-sm" onClick={addRow}>
-              + Add Item
+              <PlusIcon size={13} />
+              Add Item
             </button>
 
             {/* Live total */}

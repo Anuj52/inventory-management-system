@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { CloseIcon } from './Icons';
 
 /**
  * CustomerForm — Modal for adding a customer.
@@ -11,6 +12,14 @@ export default function CustomerForm({ onClose, onSave }) {
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState('');
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const validate = () => {
     const e = {};
@@ -47,7 +56,9 @@ export default function CustomerForm({ onClose, onSave }) {
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2>Add Customer</h2>
-          <button className="modal-x" onClick={onClose}>×</button>
+          <button type="button" className="modal-x" onClick={onClose} aria-label="Close modal">
+            <CloseIcon size={16} />
+          </button>
         </div>
         <form onSubmit={handleSubmit}>
           <div className="modal-body">

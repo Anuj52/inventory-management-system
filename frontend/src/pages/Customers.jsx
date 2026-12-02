@@ -1,7 +1,14 @@
-// c:\Users\anujc\Downloads\inventory-management-system\frontend\src\pages\Customers.jsx
 import React, { useState, useEffect, useCallback } from 'react';
 import api from '../api/client';
 import CustomerForm from '../components/CustomerForm';
+import { CustomersIcon, PlusIcon, SearchIcon, TrashIcon } from '../components/Icons';
+
+function getInitials(name = '') {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
 
 export default function Customers({ toast }) {
   const [customers, setCustomers] = useState([]);
@@ -17,7 +24,9 @@ export default function Customers({ toast }) {
       .finally(() => setLoading(false));
   }, [toast]);
 
-  useEffect(() => { fetchCustomers(); }, [fetchCustomers]);
+  useEffect(() => {
+    fetchCustomers();
+  }, [fetchCustomers]);
 
   const handleSave = async (data) => {
     await api.post('/api/customers', data);
@@ -42,87 +51,114 @@ export default function Customers({ toast }) {
     return c.full_name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q);
   });
 
-  if (loading) return <div className="loading"><div className="spinner" /></div>;
+  if (loading) {
+    return (
+      <div className="loading">
+        <div className="spinner" />
+      </div>
+    );
+  }
 
   return (
     <>
       <div className="page-header">
-        <h1>Customers</h1>
-        <p>Manage your customer database</p>
+        <div className="page-header-copy">
+          <h1>Customers</h1>
+          <p>Customer directory and contact records</p>
+        </div>
+        <div className="page-actions">
+          <button id="add-customer-btn" className="btn btn-primary" onClick={() => setShowForm(true)}>
+            <PlusIcon size={14} />
+            Add Customer
+          </button>
+        </div>
       </div>
 
       <div className="table-card">
         <div className="table-toolbar">
-          <h2>All Customers ({customers.length})</h2>
-          <div className="flex items-center gap-md">
-            <input
-              type="text"
-              placeholder="Search name or email..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={{
-                width: '200px',
-                padding: '0.35rem 0.75rem',
-                background: 'var(--bg-input)',
-                border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-sm)',
-                color: 'var(--text-primary)',
-                outline: 'none',
-                fontSize: '0.8rem'
-              }}
-            />
-            <button id="add-customer-btn" className="btn btn-primary btn-sm" onClick={() => setShowForm(true)}>
-              + Add Customer
-            </button>
+          <div className="toolbar-left">
+            <h2>Directory</h2>
+            <span className="table-count">
+              {filteredCustomers.length === customers.length
+                ? `${customers.length} accounts`
+                : `${filteredCustomers.length} of ${customers.length}`}
+            </span>
+          </div>
+          <div className="toolbar-right">
+            <div className="search-field">
+              <span className="search-icon">
+                <SearchIcon size={14} />
+              </span>
+              <input
+                type="text"
+                className="search-input"
+                placeholder="Search name or email…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Search customers"
+              />
+            </div>
           </div>
         </div>
 
         {customers.length === 0 ? (
           <div className="empty">
+            <div className="empty-icon">
+              <CustomersIcon size={18} />
+            </div>
             <h3>No customers yet</h3>
-            <p>Add your first customer to start tracking orders.</p>
-            <button className="btn btn-primary" onClick={() => setShowForm(true)}>+ Add Customer</button>
+            <p>Add your first customer to start creating orders.</p>
+            <button className="btn btn-primary" onClick={() => setShowForm(true)}>
+              <PlusIcon size={14} />
+              Add Customer
+            </button>
+          </div>
+        ) : filteredCustomers.length === 0 ? (
+          <div className="empty">
+            <h3>No matching customers</h3>
+            <p>Try searching by a different name or email address.</p>
           </div>
         ) : (
-          <>
-            {filteredCustomers.length === 0 ? (
-              <div className="empty">
-                <h3>No matching customers found</h3>
-                <p>Try adjusting your search query.</p>
-              </div>
-            ) : (
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Full Name</th>
-                      <th>Email</th>
-                      <th>Phone</th>
-                      <th>Joined</th>
-                      <th style={{ textAlign: 'right' }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredCustomers.map((c) => (
-                      <tr key={c.id}>
-                        <td style={{ fontWeight: 500 }}>{c.full_name}</td>
-                        <td>{c.email}</td>
-                        <td>{c.phone || <span style={{ color: 'var(--text-muted)' }}>—</span>}</td>
-                        <td style={{ color: 'var(--text-secondary)' }}>
-                          {new Date(c.created_at).toLocaleDateString()}
-                        </td>
-                        <td style={{ textAlign: 'right' }}>
-                          <button className="btn btn-danger btn-sm" onClick={() => handleDelete(c.id)}>
-                            Delete
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Joined</th>
+                  <th className="num">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredCustomers.map((c) => (
+                  <tr key={c.id}>
+                    <td>
+                      <div className="customer-cell">
+                        <span className="avatar-chip">{getInitials(c.full_name)}</span>
+                        <span className="cell-primary">{c.full_name}</span>
+                      </div>
+                    </td>
+                    <td className="cell-muted">{c.email}</td>
+                    <td className="cell-muted">{c.phone || '—'}</td>
+                    <td className="cell-muted">
+                      {new Date(c.created_at).toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric',
+                      })}
+                    </td>
+                    <td className="num">
+                      <button className="btn btn-danger btn-sm" onClick={() => handleDelete(c.id)}>
+                        <TrashIcon size={13} />
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 

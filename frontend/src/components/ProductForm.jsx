@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { CloseIcon } from './Icons';
 
 /**
  * ProductForm — Modal for creating or editing a product.
@@ -30,6 +31,14 @@ export default function ProductForm({ product, onClose, onSave }) {
       });
     }
   }, [product]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const validate = () => {
     const e = {};
@@ -69,7 +78,9 @@ export default function ProductForm({ product, onClose, onSave }) {
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{isEdit ? 'Edit Product' : 'Add Product'}</h2>
-          <button className="modal-x" onClick={onClose}>×</button>
+          <button type="button" className="modal-x" onClick={onClose} aria-label="Close modal">
+            <CloseIcon size={16} />
+          </button>
         </div>
         <form onSubmit={handleSubmit}>
           <div className="modal-body">
@@ -85,15 +96,17 @@ export default function ProductForm({ product, onClose, onSave }) {
               <input id="pf-sku" placeholder="e.g. WM-001" value={form.sku} onChange={set('sku')} />
               {errors.sku && <div className="field-error">{errors.sku}</div>}
             </div>
-            <div className="form-group">
-              <label htmlFor="pf-price">Price ($)</label>
-              <input id="pf-price" type="number" step="0.01" min="0.01" placeholder="0.00" value={form.price} onChange={set('price')} />
-              {errors.price && <div className="field-error">{errors.price}</div>}
-            </div>
-            <div className="form-group">
-              <label htmlFor="pf-stock">Quantity in Stock</label>
-              <input id="pf-stock" type="number" min="0" placeholder="0" value={form.quantity_in_stock} onChange={set('quantity_in_stock')} />
-              {errors.quantity_in_stock && <div className="field-error">{errors.quantity_in_stock}</div>}
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="pf-price">Price ($)</label>
+                <input id="pf-price" type="number" step="0.01" min="0.01" placeholder="0.00" value={form.price} onChange={set('price')} />
+                {errors.price && <div className="field-error">{errors.price}</div>}
+              </div>
+              <div className="form-group">
+                <label htmlFor="pf-stock">Quantity in Stock</label>
+                <input id="pf-stock" type="number" min="0" placeholder="0" value={form.quantity_in_stock} onChange={set('quantity_in_stock')} />
+                {errors.quantity_in_stock && <div className="field-error">{errors.quantity_in_stock}</div>}
+              </div>
             </div>
           </div>
           <div className="modal-foot">

@@ -1,7 +1,41 @@
-// c:\Users\anujc\Downloads\inventory-management-system\frontend\src\pages\Dashboard.jsx
 import React, { useState, useEffect } from 'react';
-import { ResponsiveContainer, BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip } from 'recharts';
+import { Link } from 'react-router-dom';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+} from 'recharts';
 import api from '../api/client';
+import {
+  AlertIcon,
+  ArrowRightIcon,
+  CustomersIcon,
+  DollarIcon,
+  OrdersIcon,
+  ProductsIcon,
+} from '../components/Icons';
+
+const tooltipStyle = {
+  background: '#ffffff',
+  border: '1px solid #e4e4df',
+  borderRadius: '8px',
+  boxShadow: '0 4px 12px rgba(17, 18, 20, 0.08)',
+  fontSize: '12px',
+  color: '#111214',
+};
+
+function formatShortDate(dateStr) {
+  const parts = String(dateStr).split('-');
+  if (parts.length !== 3) return dateStr;
+  const date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
 
 export default function Dashboard({ toast }) {
   const [stats, setStats] = useState(null);
@@ -15,96 +49,183 @@ export default function Dashboard({ toast }) {
       .finally(() => setLoading(false));
   }, [toast]);
 
-  if (loading) return <div className="loading"><div className="spinner" /></div>;
-
-  if (!stats) {
+  if (loading) {
     return (
-      <div className="empty">
-        <h3>Unable to load dashboard</h3>
-        <p>Please check that the backend is running.</p>
+      <div className="loading">
+        <div className="spinner" />
       </div>
     );
   }
 
+  if (!stats) {
+    return (
+      <div className="table-card">
+        <div className="empty">
+          <div className="empty-icon">
+            <AlertIcon size={18} />
+          </div>
+          <h3>Unable to load dashboard</h3>
+          <p>Check that the backend API is running and reachable.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const lowStockCount = stats.low_stock_products.length;
+
   return (
     <>
       <div className="page-header">
-        <h1>Dashboard</h1>
-        <p>Overview of your inventory and order metrics</p>
+        <div className="page-header-copy">
+          <h1>Dashboard</h1>
+          <p>Inventory health, sales velocity, and fulfillment activity</p>
+        </div>
+        <div className="page-actions">
+          <Link to="/products" className="btn btn-ghost">
+            Products
+          </Link>
+          <Link to="/orders" className="btn btn-primary">
+            View Orders
+          </Link>
+        </div>
       </div>
 
-      {/* Stat cards */}
-      <div className="stats-grid" style={{ marginBottom: '1.5rem' }}>
-        <div className="card stat-card">
-          <div className="stat-icon purple">📦</div>
-          <div className="stat-value">{stats.total_products}</div>
-          <div className="stat-label">Total Products</div>
+      {/* KPI cards */}
+      <div className="kpi-grid">
+        <div className="kpi-card">
+          <div className="kpi-top">
+            <span className="kpi-label">Total Products</span>
+            <span className="kpi-icon">
+              <ProductsIcon size={16} />
+            </span>
+          </div>
+          <div className="kpi-value">{stats.total_products}</div>
+          <div className={`kpi-meta ${lowStockCount > 0 ? 'is-warn' : ''}`}>
+            {lowStockCount > 0 ? `${lowStockCount} low or out of stock` : 'All items stocked'}
+          </div>
         </div>
-        <div className="card stat-card">
-          <div className="stat-icon green">👥</div>
-          <div className="stat-value">{stats.total_customers}</div>
-          <div className="stat-label">Total Customers</div>
+
+        <div className="kpi-card">
+          <div className="kpi-top">
+            <span className="kpi-label">Customers</span>
+            <span className="kpi-icon">
+              <CustomersIcon size={16} />
+            </span>
+          </div>
+          <div className="kpi-value">{stats.total_customers}</div>
+          <div className="kpi-meta">Registered accounts</div>
         </div>
-        <div className="card stat-card">
-          <div className="stat-icon blue">📋</div>
-          <div className="stat-value">{stats.total_orders}</div>
-          <div className="stat-label">Total Orders</div>
+
+        <div className="kpi-card">
+          <div className="kpi-top">
+            <span className="kpi-label">Total Orders</span>
+            <span className="kpi-icon">
+              <OrdersIcon size={16} />
+            </span>
+          </div>
+          <div className="kpi-value">{stats.total_orders}</div>
+          <div className="kpi-meta">All-time order volume</div>
         </div>
-        <div className="card stat-card">
-          <div className="stat-icon orange">💰</div>
-          <div className="stat-value">
+
+        <div className="kpi-card">
+          <div className="kpi-top">
+            <span className="kpi-label">Total Revenue</span>
+            <span className="kpi-icon">
+              <DollarIcon size={16} />
+            </span>
+          </div>
+          <div className="kpi-value">
             ${stats.total_revenue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <div className="stat-label">Total Revenue</div>
+          <div className="kpi-meta">Gross order total</div>
         </div>
       </div>
 
-      {/* Charts section */}
-      <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', marginBottom: '1.5rem' }}>
-        <div className="card">
-          <h3 style={{ marginBottom: '1rem', fontSize: '1rem', fontWeight: 600 }}>Top 5 Selling Products</h3>
-          <div style={{ width: '100%', height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      {/* Charts */}
+      <div className="charts-grid">
+        <div className="panel-card">
+          <div className="panel-head">
+            <h3>Top Selling Products</h3>
+            <span className="panel-sub">Units sold</span>
+          </div>
+          <div className="chart-body">
             {stats.top_products.length === 0 ? (
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>No product sales data yet</div>
+              <div className="chart-empty">No product sales recorded yet</div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={stats.top_products} margin={{ top: 10, right: 10, left: -20, bottom: 5 }}>
-                  <XAxis dataKey="name" stroke="var(--text-secondary)" fontSize={11} tickLine={false} />
-                  <YAxis stroke="var(--text-secondary)" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
-                  <Tooltip 
-                    contentStyle={{ 
-                      background: 'var(--bg-tertiary)', 
-                      border: '1px solid var(--border)', 
-                      borderRadius: 'var(--radius-sm)',
-                      color: 'var(--text-primary)'
-                    }} 
+                <BarChart data={stats.top_products} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ecece7" />
+                  <XAxis
+                    dataKey="name"
+                    stroke="#858994"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={{ stroke: '#e4e4df' }}
                   />
-                  <Bar dataKey="total_quantity_sold" fill="var(--accent)" radius={[4, 4, 0, 0]} />
+                  <YAxis
+                    stroke="#858994"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                    allowDecimals={false}
+                  />
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    cursor={{ fill: 'rgba(15, 118, 110, 0.06)' }}
+                    formatter={(value) => [value, 'Units sold']}
+                  />
+                  <Bar
+                    dataKey="total_quantity_sold"
+                    fill="#0f766e"
+                    barSize={32}
+                    radius={[4, 4, 0, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             )}
           </div>
         </div>
 
-        <div className="card">
-          <h3 style={{ marginBottom: '1rem', fontSize: '1rem', fontWeight: 600 }}>Orders Per Day (Last 7 Days)</h3>
-          <div style={{ width: '100%', height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="panel-card">
+          <div className="panel-head">
+            <h3>Orders Per Day</h3>
+            <span className="panel-sub">Last 7 days</span>
+          </div>
+          <div className="chart-body">
             {stats.total_orders === 0 ? (
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>No orders placed yet</div>
+              <div className="chart-empty">No orders placed in the last 7 days</div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={stats.orders_per_day} margin={{ top: 10, right: 10, left: -20, bottom: 5 }}>
-                  <XAxis dataKey="date" stroke="var(--text-secondary)" fontSize={11} tickLine={false} />
-                  <YAxis stroke="var(--text-secondary)" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
-                  <Tooltip 
-                    contentStyle={{ 
-                      background: 'var(--bg-tertiary)', 
-                      border: '1px solid var(--border)', 
-                      borderRadius: 'var(--radius-sm)',
-                      color: 'var(--text-primary)'
-                    }} 
+                <LineChart data={stats.orders_per_day} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ecece7" />
+                  <XAxis
+                    dataKey="date"
+                    tickFormatter={formatShortDate}
+                    stroke="#858994"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={{ stroke: '#e4e4df' }}
                   />
-                  <Line type="monotone" dataKey="count" stroke="var(--success)" strokeWidth={3} dot={{ fill: 'var(--success)', r: 4 }} activeDot={{ r: 6 }} />
+                  <YAxis
+                    stroke="#858994"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                    allowDecimals={false}
+                  />
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    labelFormatter={formatShortDate}
+                    formatter={(value) => [value, 'Orders']}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="count"
+                    stroke="#0f766e"
+                    strokeWidth={2}
+                    dot={{ fill: '#ffffff', stroke: '#0f766e', strokeWidth: 2, r: 3.5 }}
+                    activeDot={{ fill: '#0f766e', stroke: '#ffffff', strokeWidth: 2, r: 5 }}
+                  />
                 </LineChart>
               </ResponsiveContainer>
             )}
@@ -115,36 +236,61 @@ export default function Dashboard({ toast }) {
       {/* Low Stock Alerts */}
       <div className="table-card">
         <div className="table-toolbar">
-          <h2>⚠️ Low Stock Alerts</h2>
-          <span className="badge badge-warning">Stock ≤ 5</span>
+          <div className="toolbar-left">
+            <h2>
+              <AlertIcon size={15} />
+              Low Stock Alerts
+            </h2>
+            <span className="badge badge-warning">
+              <span className="badge-dot" />
+              Stock &le; 5
+            </span>
+          </div>
+          <div className="toolbar-right">
+            <Link to="/products" className="toolbar-link">
+              Manage catalog
+              <ArrowRightIcon size={13} />
+            </Link>
+          </div>
         </div>
-        {stats.low_stock_products.length === 0 ? (
+
+        {lowStockCount === 0 ? (
           <div className="empty">
-            <h3>All stocked up!</h3>
-            <p>No products are below the low-stock threshold.</p>
+            <h3>All items are sufficiently stocked</h3>
+            <p>Products with 5 or fewer units remaining will appear here.</p>
           </div>
         ) : (
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Name</th>
+                  <th>Product</th>
                   <th>SKU</th>
-                  <th>Stock</th>
+                  <th>Status</th>
+                  <th className="num">Remaining</th>
                 </tr>
               </thead>
               <tbody>
                 {stats.low_stock_products.map((p) => (
                   <tr key={p.id}>
-                    <td style={{ fontWeight: 500 }}>{p.name}</td>
-                    <td className="font-mono">{p.sku}</td>
+                    <td className="cell-primary">{p.name}</td>
+                    <td>
+                      <span className="sku-pill">{p.sku}</span>
+                    </td>
                     <td>
                       {p.quantity_in_stock === 0 ? (
-                        <span className="low-stock-zero">Out of Stock</span>
+                        <span className="badge badge-danger">
+                          <span className="badge-dot" />
+                          Out of Stock
+                        </span>
                       ) : (
-                        <span className="badge badge-warning">{p.quantity_in_stock} left</span>
+                        <span className="badge badge-warning">
+                          <span className="badge-dot" />
+                          Low Stock
+                        </span>
                       )}
                     </td>
+                    <td className="num cell-primary">{p.quantity_in_stock}</td>
                   </tr>
                 ))}
               </tbody>

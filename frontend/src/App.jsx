@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard';
 import Products from './pages/Products';
 import Customers from './pages/Customers';
 import Orders from './pages/Orders';
+import { AlertIcon, CheckIcon, MenuIcon } from './components/Icons';
 
 function App() {
   const [toasts, setToasts] = useState([]);
@@ -22,8 +23,12 @@ function App() {
       <div className="app-layout">
         <Navbar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-        <button className="nav-toggle" onClick={() => setSidebarOpen(true)} aria-label="Menu">
-          ☰
+        <button
+          className="nav-toggle"
+          onClick={() => setSidebarOpen(true)}
+          aria-label="Open navigation menu"
+        >
+          <MenuIcon size={18} />
         </button>
         <div
           className={`nav-overlay ${sidebarOpen ? 'show' : ''}`}
@@ -31,20 +36,23 @@ function App() {
         />
 
         <main className="main-content">
-          <Routes>
-            <Route path="/" element={<Dashboard toast={toast} />} />
-            <Route path="/products" element={<Products toast={toast} />} />
-            <Route path="/customers" element={<Customers toast={toast} />} />
-            <Route path="/orders" element={<Orders toast={toast} />} />
-          </Routes>
+          <div className="content-inner">
+            <Routes>
+              <Route path="/" element={<Dashboard toast={toast} />} />
+              <Route path="/products" element={<Products toast={toast} />} />
+              <Route path="/customers" element={<Customers toast={toast} />} />
+              <Route path="/orders" element={<Orders toast={toast} />} />
+            </Routes>
+          </div>
         </main>
       </div>
 
       {/* Toast layer */}
-      <div className="toast-wrap">
+      <div className="toast-wrap" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={`toast toast-${t.type}`}>
-            {t.type === 'success' ? '✓' : '✕'} {t.message}
+            {t.type === 'success' ? <CheckIcon size={16} /> : <AlertIcon size={16} />}
+            <span>{t.message}</span>
           </div>
         ))}
       </div>
